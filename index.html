@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#1c1c1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -10,163 +11,100 @@
 <meta name="apple-mobile-web-app-title" content="Pomodoro">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
 <title>Pomodoro</title>
-<style>
-:root { --c: #ff453a; --bg: #1c1c1e; --card: #2c2c2e; --txt: #fff; }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--txt);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", system-ui, sans-serif; }
-body { display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 32px; padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom); user-select: none; }
-.seg { display: flex; background: var(--card); border-radius: 10px; padding: 3px; width: min(420px, 100%); }
-.seg button { flex: 1; border: 0; background: none; color: #aaa; font-size: 15px; padding: 8px 0;
-  border-radius: 8px; font-family: inherit; }
-.seg button.on { background: #636366; color: #fff; }
-.ring { position: relative; width: min(300px, 75vw); aspect-ratio: 1; }
-.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.ring circle { fill: none; stroke-width: 9; }
-#bg { stroke: var(--c); opacity: .2; }
-#fg { stroke: var(--c); stroke-linecap: round; transition: stroke-dashoffset .5s linear, stroke .3s; }
-#time { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 68px; font-weight: 300; font-variant-numeric: tabular-nums; }
-.dots { display: flex; gap: 8px; }
-.dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); opacity: .2; }
-.dots i.on { opacity: 1; }
-.row { display: flex; gap: 20px; align-items: center; }
-.round { width: 60px; height: 60px; border-radius: 50%; border: 0; background: var(--card); color: #fff; font-size: 24px; }
-.main { width: 180px; height: 60px; border-radius: 30px; border: 0; background: var(--c); color: #fff;
-  font-size: 19px; font-weight: 600; font-family: inherit; transition: background .3s; }
-.gear { position: fixed; top: calc(env(safe-area-inset-top) + 14px); right: 18px; font-size: 26px;
-  background: none; border: 0; color: #aaa; }
-dialog { border: 0; border-radius: 16px; background: var(--card); color: #fff; width: min(360px, 90vw); padding: 20px; }
-dialog::backdrop { background: rgba(0,0,0,.5); }
-dialog h3 { margin: 0 0 12px; }
-label { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
-input[type=number] { width: 70px; font-size: 17px; padding: 6px; border-radius: 8px; border: 0;
-  background: #3a3a3c; color: #fff; text-align: center; }
-dialog button { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 10px;
-  background: var(--c); color: #fff; font-size: 17px; font-family: inherit; }
-</style>
 </head>
 <body>
-<button class="gear" id="gear" aria-label="Réglages">⚙︎</button>
+<div class="shell" id="shell" data-phase="focus" data-status="ready" data-glass="teinte">
+  <div class="bg" aria-hidden="true"></div>
 
-<div class="seg" id="seg">
-  <button data-m="focus" class="on">Focus</button>
-  <button data-m="short">Pause</button>
-  <button data-m="long">Longue pause</button>
+  <main class="panel">
+    <header class="top">
+      <span class="state" id="state" aria-live="polite">Travail · prêt</span>
+      <button class="icon" id="gear" aria-label="Réglages">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/></svg>
+      </button>
+    </header>
+
+    <div class="seg extra" id="seg" role="group" aria-label="Phase">
+      <button data-p="focus" aria-pressed="true">Travail</button>
+      <button data-p="short" aria-pressed="false">Pause</button>
+      <button data-p="long" aria-pressed="false">Longue</button>
+    </div>
+
+    <input class="label extra" id="label" type="text" maxlength="40" placeholder="Nom de la session" aria-label="Nom de la session" autocomplete="off" enterkeyhint="done">
+
+    <div class="late" id="late" role="status" hidden></div>
+
+    <section class="ring-wrap" aria-label="Minuteur">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="46"/>
+        <circle class="prog" id="prog" cx="50" cy="50" r="46"/>
+      </svg>
+      <div class="readout">
+        <div class="time" id="time" role="timer" aria-label="Temps restant">25:00</div>
+        <div class="end" id="end">25 min</div>
+      </div>
+    </section>
+
+    <div class="dots extra" id="dots" aria-hidden="true"></div>
+    <div class="today extra" id="today"></div>
+
+    <footer class="controls">
+      <button class="round" id="reset" aria-label="Réinitialiser">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4.6h4.6"/></svg>
+      </button>
+      <button class="cap" id="go">Démarrer</button>
+      <button class="round" id="skip" aria-label="Passer à la phase suivante">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M6 6.5v11l8-5.5z"/><rect x="16" y="6" width="2.6" height="12" rx="1.3"/></svg>
+      </button>
+    </footer>
+  </main>
+
+  <dialog id="sheet" aria-labelledby="sheet-title">
+    <form method="dialog" id="sheet-form">
+      <h2 id="sheet-title">Réglages</h2>
+
+      <div class="grp">
+        <div class="chips" id="presets">
+          <button type="button" data-f="25" data-s="5" data-l="15">Classique 25 / 5</button>
+          <button type="button" data-f="50" data-s="10" data-l="30">Long 50 / 10</button>
+          <button type="button" data-f="15" data-s="3" data-l="10">Court 15 / 3</button>
+        </div>
+        <label class="line">Travail (min)<input type="number" inputmode="numeric" id="c-focus" min="1" max="120"></label>
+        <label class="line">Pause (min)<input type="number" inputmode="numeric" id="c-short" min="1" max="30"></label>
+        <label class="line">Pause longue (min)<input type="number" inputmode="numeric" id="c-long" min="1" max="60"></label>
+        <label class="line">Sessions avant la pause longue<input type="number" inputmode="numeric" id="c-every" min="2" max="8"></label>
+      </div>
+
+      <div class="grp">
+        <label class="line">Enchaîner automatiquement<input type="checkbox" id="c-auto" role="switch"></label>
+        <label class="line">Son à la fin<input type="checkbox" id="c-sound" role="switch"></label>
+        <label class="line">Garder l'écran allumé<input type="checkbox" id="c-wake" role="switch"></label>
+      </div>
+
+      <div class="grp">
+        <div class="lbl">Transparence du verre</div>
+        <div class="seg" id="glass" role="group" aria-label="Transparence du verre">
+          <button type="button" data-g="clair" aria-pressed="false">Clair</button>
+          <button type="button" data-g="standard" aria-pressed="false">Standard</button>
+          <button type="button" data-g="teinte" aria-pressed="true">Teinté</button>
+          <button type="button" data-g="opaque" aria-pressed="false">Opaque</button>
+        </div>
+        <p class="hint">« Opaque » remplace l'option système « Réduire la transparence », que Safari ne transmet pas aux sites.</p>
+      </div>
+
+      <div class="grp"><div class="lbl">Aujourd'hui</div><div id="stats">—</div></div>
+
+      <div class="grp hint-box">
+        <p><b>Fenêtre flottante</b> : ouvre l'app depuis le Dock par-dessus une autre app pour l'afficher en Slide Over, ou utilise Stage Manager pour la redimensionner.</p>
+        <p id="install-hint" hidden>Pour l'installer : Partager → Sur l'écran d'accueil.</p>
+      </div>
+
+      <button class="cap done" value="ok">OK</button>
+    </form>
+  </dialog>
 </div>
-
-<div class="ring">
-  <svg viewBox="0 0 100 100">
-    <circle id="bg" cx="50" cy="50" r="45"/>
-    <circle id="fg" cx="50" cy="50" r="45"/>
-  </svg>
-  <div id="time">25:00</div>
-</div>
-
-<div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
-
-<div class="row">
-  <button class="round" id="reset" aria-label="Réinitialiser">↺</button>
-  <button class="main" id="go">Démarrer</button>
-</div>
-
-<dialog id="dlg">
-  <h3>Durées (minutes)</h3>
-  <label>Focus <input type="number" id="s-focus" min="1" max="120"></label>
-  <label>Pause <input type="number" id="s-short" min="1" max="60"></label>
-  <label>Longue pause <input type="number" id="s-long" min="1" max="60"></label>
-  <button id="ok">OK</button>
-</dialog>
-
-<script>
-const COLORS = { focus: '#ff453a', short: '#30d158', long: '#0a84ff' };
-const C = 2 * Math.PI * 45;
-const $ = id => document.getElementById(id);
-const fg = $('fg');
-fg.style.strokeDasharray = C;
-
-let cfg = { focus: 25, short: 5, long: 15 };
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('pomo-cfg') || '{}')); } catch (e) {}
-
-let mode = 'focus', remaining = cfg.focus * 60, running = false, endAt = 0, sessions = 0;
-try { sessions = +localStorage.getItem('pomo-sessions') || 0; } catch (e) {}
-
-const total = () => cfg[mode] * 60;
-
-function render() {
-  const m = Math.floor(remaining / 60), s = remaining % 60;
-  const t = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
-  $('time').textContent = t;
-  document.title = running ? t + ' – Pomodoro' : 'Pomodoro';
-  fg.style.strokeDashoffset = C * (1 - remaining / total());
-  document.documentElement.style.setProperty('--c', COLORS[mode]);
-  $('go').textContent = running ? 'Pause' : 'Démarrer';
-  document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-  [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < sessions % 4));
-}
-
-function setMode(m) {
-  mode = m; running = false; remaining = total(); render();
-}
-
-function beep() {
-  try {
-    const a = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25, 0.5].forEach(t => {
-      const o = a.createOscillator(), g = a.createGain();
-      o.frequency.value = 880; o.connect(g); g.connect(a.destination);
-      g.gain.setValueAtTime(0.2, a.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + t + 0.2);
-      o.start(a.currentTime + t); o.stop(a.currentTime + t + 0.2);
-    });
-  } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-}
-
-function finish() {
-  beep();
-  if (mode === 'focus') {
-    sessions++;
-    try { localStorage.setItem('pomo-sessions', sessions); } catch (e) {}
-    setMode(sessions % 4 === 0 ? 'long' : 'short');
-  } else setMode('focus');
-}
-
-function tick() {
-  if (!running) return;
-  remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-  render();
-  if (remaining === 0) finish();
-}
-
-$('go').onclick = () => {
-  if (running) running = false;
-  else { endAt = Date.now() + remaining * 1000; running = true; }
-  render();
-};
-$('reset').onclick = () => setMode(mode);
-$('seg').onclick = e => { if (e.target.dataset.m) setMode(e.target.dataset.m); };
-
-$('gear').onclick = () => {
-  $('s-focus').value = cfg.focus; $('s-short').value = cfg.short; $('s-long').value = cfg.long;
-  $('dlg').showModal();
-};
-$('ok').onclick = () => {
-  const v = (id, d, max) => Math.min(max, Math.max(1, parseInt($(id).value) || d));
-  cfg = { focus: v('s-focus', 25, 120), short: v('s-short', 5, 60), long: v('s-long', 15, 60) };
-  try { localStorage.setItem('pomo-cfg', JSON.stringify(cfg)); } catch (e) {}
-  $('dlg').close();
-  if (!running) remaining = total();
-  render();
-};
-
-setInterval(tick, 500);
-document.addEventListener('visibilitychange', tick);
-render();
-
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

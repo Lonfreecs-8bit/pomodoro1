@@ -1,9 +1,11 @@
 {
   "name": "Pomodoro",
   "short_name": "Pomodoro",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#1c1c1e",
   "theme_color": "#1c1c1e",
   "icons": [
